@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>เกมเปิดแผ่นป้ายทายเสียงสัตว์ (Single Card Animal Sound Game)</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Prompt & Mitr -->
+    <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600;700&family=Prompt:wght@300;400;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Prompt', 'sans-serif'],
+                        heading: ['Mitr', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background: linear-gradient(135deg, #e0f2fe 0%, #fef3c7 50%, #fbcfe8 100%);
+            min-height: 100vh;
+        }
+
+        /* 3D Card Flip CSS */
+        .perspective-1000 {
+            perspective: 1000px;
+        }
+
+        .card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.7s cubic-bezier(0.4, 0.2, 0.2, 1);
+            transform-style: preserve-3d;
+        }
+
+        .card-inner.is-flipped {
+            transform: rotateY(180deg);
+        }
+
+        .card-front, .card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            border-radius: 1.5rem;
+        }
+
+        .card-back {
+            transform: rotateY(180deg);
+        }
+
+        @keyframes happyBounce {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-10px) scale(1.02); }
+        }
+
+        .animate-happy {
+            animation: happyBounce 0.8s ease infinite;
+        }
+
+        .shimmer-glow {
+            box-shadow: 0 0 25px rgba(245, 158, 11, 0.4);
+        }
+    </style>
+</head>
+<body class="font-sans text-slate-800 pb-12 antialiased selection:bg-amber-200">
+
+    <header class="w-full bg-white/85 backdrop-blur-md border-b-4 border-amber-300 sticky top-0 z-40 shadow-sm">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-12 h-12 bg-amber-400 rounded-2xl flex items-center justify-center text-white shadow-md text-2xl animate-bounce">
+                    🐾
+                </div>
+                <div>
+                    <h1 class="font-heading text-xl sm:text-2xl font-bold text-amber-900 leading-tight">
+                        เกมเปิดแผ่นป้ายทายเสียงสัตว์
+                    </h1>
+                    <p class="text-xs sm:text-sm text-slate-600">English Animal Sound & Single Card Reveal</p>
+                </div>
+            </div>
+
+            <!-- Mode Selector -->
+            <div class="flex items-center gap-2 bg-amber-100/80 p-1.5 rounded-2xl border border-amber-300">
+                <button id="btn-mode-game" onclick="switchMode('game')" class="px-4 py-2 rounded-xl font-heading font-semibold text-xs sm:text-sm transition-all duration-200 bg-amber-500 text-white shadow">
+                    🎯 โหมดแผ่นป้ายทายเสียง
+                </button>
+                <button id="btn-mode-board" onclick="switchMode('board')" class="px-4 py-2 rounded-xl font-heading font-semibold text-xs sm:text-sm transition-all duration-200 text-amber-900 hover:bg-amber-200/60">
+                    📖 คลังแผ่นป้ายสัตว์ทั้งหมด
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-4xl mx-auto px-4 mt-6">
+
+        <!-- ================= MODE 1: SINGLE CARD GAME MODE ================= -->
+        <section id="mode-game" class="space-y-6">
+            
+            <!-- Sound Audio Type Selector & Controls Panel -->
+            <div class="bg-white/90 backdrop-blur rounded-3xl p-5 shadow-xl border-4 border-amber-200 text-center relative">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-3 pb-3 border-b border-slate-100">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">โหมดเสียง:</span>
+                        <select id="sound-mode-select" onchange="changeSoundMode(this.value)" class="text-xs sm:text-sm bg-amber-50 border border-amber-300 font-semibold rounded-xl px-3 py-1.5 text-amber-900 focus:outline-none focus:ring-2 focus:ring-amber-400">
+                            <option value="synth">🔊 เสียงสัตว์ธรรมชาติ (Realistic Sound)</option>
+                            <option value="speech">🗣️ เสียงพูดคำศัพท์ (English Speech)</option>
+                            <option value="both" selected>🎵 เสียงสัตว์ + เสียงพูดคำศัพท์</option>
+                        </select>
+                    </div>
+
+                    <div class="flex items-center gap-3">
+                        <div class="text-xs sm:text-sm font-heading font-bold text-amber-800 bg-amber-100 px-3 py-1 rounded-full">
+                            คะแนน: <span id="score-val" class="text-amber-600 font-extrabold text-base">0</span>
+                        </div>
+                        <button onclick="pickRandomAnimal()" class="text-xs font-semibold text-slate-600 hover:text-amber-700 bg-slate-100 hover:bg-amber-100 px-3 py-1.5 rounded-xl transition flex items-center gap-1">
+                            <i class="fa-solid fa-shuffle text-amber-500"></i> สุ่มสัตว์ใหม่
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Big Main Sound Button -->
+                <div class="py-2">
+                    <p class="text-sm sm:text-base text-slate-600 mb-3 font-medium">1. กดปุ่มลำโพงให้เด็กๆ ฟังเสียงสัตว์ ➔ 2. ทายคำตอบ ➔ 3. คลิกแผ่นป้ายเพื่อเฉลย!</p>
+                    
+                    <button id="btn-play-sound" onclick="playCurrentAnimalSound()" class="group relative inline-flex items-center justify-center gap-3 px-8 py-4 sm:px-10 sm:py-5 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white rounded-3xl shadow-lg hover:shadow-2xl transform hover:-translate-y-1 transition-all duration-200 border-b-4 border-orange-700 active:translate-y-0 active:border-b-0">
+                        <i class="fa-solid fa-volume-high text-3xl sm:text-4xl animate-pulse"></i>
+                        <span class="font-heading text-xl sm:text-2xl font-bold tracking-wide">กดเพื่อฟังเสียงสัตว์</span>
+                        <span class="absolute -top-3 -right-2 bg-red-500 text-white text-xs px-2.5 py-0.5 rounded-full shadow font-sans animate-bounce">ฟังซ้ำได้</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- SINGLE MYSTERY CARD DISPLAY CONTAINER -->
+            <div class="flex flex-col items-center justify-center">
+                <div class="w-full max-w-sm sm:max-w-md h-[400px] perspective-1000 cursor-pointer select-none" onclick="toggleCardFlip()">
+                    <div id="main-mystery-card" class="card-inner shadow-2xl rounded-3xl border-4 border-amber-300 shimmer-glow">
+                        
+                        <!-- FRONT OF CARD (Mystery Covered State) -->
+                        <div class="card-front bg-gradient-to-br from-amber-400 via-amber-500 to-orange-400 flex flex-col items-center justify-between p-6 text-white text-center rounded-3xl border-4 border-amber-200">
+                            <div class="w-full flex justify-between items-center text-xs font-heading bg-black/10 px-3 py-1.5 rounded-full backdrop-blur">
+                                <span>❓ แผ่นป้ายปริศนา</span>
+                                <span id="card-status-badge" class="bg-white/20 px-2 py-0.5 rounded-full">ยังไม่เปิด</span>
+                            </div>
+
+                            <div class="my-auto flex flex-col items-center gap-3">
+                                <div class="w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-white/20 border-4 border-white/40 flex items-center justify-center text-6xl shadow-inner">
+                                    🐾
+                                </div>
+                                <h3 class="font-heading text-2xl font-bold text-amber-100">สัตว์ตัวนี้คืออะไรนะ?</h3>
+                                <p class="text-xs text-amber-100/90 bg-amber-600/40 px-4 py-1 rounded-full backdrop-blur">
+                                    คลิกที่แผ่นป้ายเพื่อพลิกดูเฉลย
+                                </p>
+                            </div>
+
+                            <div class="w-full py-2 bg-white/10 rounded-2xl flex items-center justify-center gap-2 text-xs font-semibold">
+                                <i class="fa-solid fa-hand-pointer animate-bounce"></i> คลิกเพื่อเปิดแผ่นป้ายเฉลย
+                            </div>
+                        </div>
+
+                        <!-- BACK OF CARD (Revealed State) -->
+                        <div id="card-back-content" class="card-back bg-amber-50 border-4 border-amber-400 p-6 flex flex-col items-center justify-between text-center rounded-3xl">
+                            <!-- Category Badge -->
+                            <div class="w-full flex justify-between items-center">
+                                <span id="reveal-category" class="text-xs px-3 py-1 bg-emerald-100 text-emerald-800 font-bold rounded-full border border-emerald-300">
+                                    Pets
+                                </span>
+                                <span class="text-xs font-bold text-amber-800">✨ เฉลยคำตอบ</span>
+                            </div>
+
+                            <!-- Emoji & Name -->
+                            <div class="my-2 space-y-1">
+                                <div id="reveal-emoji" class="text-8xl sm:text-9xl drop-shadow-md animate-happy">🐶</div>
+                                <h2 id="reveal-name-en" class="font-heading text-4xl sm:text-5xl font-extrabold text-slate-800">Dog</h2>
+                                <p id="reveal-name-th" class="text-lg font-semibold text-slate-600">สุนัข</p>
+                            </div>
+
+                            <!-- Onomatopoeia Sound Info Box -->
+                            <div class="w-full bg-amber-100/80 border border-amber-300 p-3 rounded-2xl">
+                                <div id="reveal-sound-en" class="font-heading text-2xl font-bold text-orange-600">Woof, woof!</div>
+                                <div id="reveal-sound-th" class="text-xs text-slate-700 font-medium">คำอ่าน: วูฟ - วูฟ (โฮ่ง - โฮ่ง)</div>
+                            </div>
+
+                            <p class="text-[11px] text-slate-400">คลิกที่แผ่นป้ายอีกครั้งเพื่อปิด หรือเลือกสัตว์ตัวใหม่ด้านล่าง</p>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Controls After Reveal -->
+            <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+                <button onclick="revealAndAddScore()" class="px-6 py-3 bg-emerald-500 hover:bg-emerald-600 text-white rounded-2xl font-heading font-bold shadow-md hover:shadow-lg transition flex items-center gap-2 text-sm sm:text-base">
+                    <i class="fa-solid fa-circle-check"></i> ตอบถูก (+1 คะแนน & สุ่มตัวต่อไป)
+                </button>
+                <button onclick="pickRandomAnimal()" class="px-6 py-3 bg-amber-500 hover:bg-amber-600 text-white rounded-2xl font-heading font-bold shadow-md hover:shadow-lg transition flex items-center gap-2 text-sm sm:text-base">
+                    <i class="fa-solid fa-forward"></i> ข้ามไปสัตว์ตัวถัดไป ➔
+                </button>
+            </div>
+
+            <!-- Quick Teacher Manual Selector (Choose specific animal) -->
+            <div class="bg-white/80 backdrop-blur rounded-3xl p-4 border-2 border-amber-200">
+                <div class="text-xs font-bold text-slate-600 mb-2 flex items-center gap-1.5">
+                    <i class="fa-solid fa-list-check text-amber-500"></i> เลือกสัตว์เฉพาะตัวสำหรับครูผู้สอน (Quick Select):
+                </div>
+                <div id="quick-select-grid" class="grid grid-cols-5 sm:grid-cols-10 gap-2">
+                    <!-- Rendered by JS -->
+                </div>
+            </div>
+
+        </section>
+
+        <!-- ================= MODE 2: SOUND BOARD MODE ================= -->
+        <section id="mode-board" class="hidden space-y-6">
+            <div class="bg-amber-50/90 border-2 border-amber-300 rounded-3xl p-5 text-center shadow-sm">
+                <h2 class="font-heading text-xl font-bold text-amber-900 mb-1">
+                    📖 คลังรวมแผ่นป้ายสัตว์และเสียงออกเสียง (Animal Sound Library)
+                </h2>
+                <p class="text-sm text-slate-600">
+                    คลิกเลือกแผ่นป้ายสัตว์เพื่อฟังเสียงสังเคราะห์สมจริง และคำอ่านภาษาอังกฤษ
+                </p>
+            </div>
+
+            <!-- Board Grid -->
+            <div id="board-cards-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
+                <!-- Dynamic Board Cards rendered by JS -->
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        const ANIMALS_DATA = [
+            {
+                id: 'dog',
+                nameEn: 'Dog',
+                nameTh: 'สุนัข',
+                category: 'Pets',
+                emoji: '🐶',
+                soundTextEn: 'Woof, woof!',
+                soundReadTh: 'วูฟ - วูฟ',
+                soundThaiMatch: 'โฮ่ง - โฮ่ง',
+                tip: 'ออกเสียงสั้น ทำท่าทางทำมือเป็นหูสุนัขประกอบ',
+                bgColor: 'bg-amber-100',
+                borderColor: 'border-amber-300'
+            },
+            {
+                id: 'cat',
+                nameEn: 'Cat',
+                nameTh: 'แมว',
+                category: 'Pets',
+                emoji: '🐱',
+                soundTextEn: 'Meow, meow!',
+                soundReadTh: 'เหมียว - เหมียว',
+                soundThaiMatch: 'เหมียว - เหมียว',
+                tip: 'ออกเสียงลากยาวเล็กน้อย ทำท่าขุยเล็บประกอบ',
+                bgColor: 'bg-rose-100',
+                borderColor: 'border-rose-300'
+            },
+            {
+                id: 'rabbit',
+                nameEn: 'Rabbit',
+                nameTh: 'กระต่าย',
+                category: 'Pets',
+                emoji: '🐰',
+                soundTextEn: 'Squeak, squeak!',
+                soundReadTh: 'สกวีค - สกวีค',
+                soundThaiMatch: 'จี๊ดๆ / ตึ้บๆ',
+                tip: 'กระต่ายมักทำเสียง Squeak เบาๆ หรือเสียงกระโดดตึ้บๆ',
+                bgColor: 'bg-purple-100',
+                borderColor: 'border-purple-300'
+            },
+            {
+                id: 'cow',
+                nameEn: 'Cow',
+                nameTh: 'วัว',
+                category: 'Farm',
+                emoji: '🐮',
+                soundTextEn: 'Moo, moo!',
+                soundReadTh: 'มู - มู',
+                soundThaiMatch: 'มอ - มอ',
+                tip: 'ทำเสียงทุ้มต่ำ ลากเสียงยาว ทำท่าเขาแม่วัว',
+                bgColor: 'bg-emerald-100',
+                borderColor: 'border-emerald-300'
+            },
+            {
+                id: 'pig',
+                nameEn: 'Pig',
+                nameTh: 'หมู',
+                category: 'Farm',
+                emoji: '🐷',
+                soundTextEn: 'Oink, oink!',
+                soundReadTh: 'ออยก์ - ออยก์',
+                soundThaiMatch: 'อู๊ด - อู๊ด',
+                tip: 'ออกเสียงสั้น ย่นจมูกทำท่าหมู',
+                bgColor: 'bg-pink-100',
+                borderColor: 'border-pink-300'
+            },
+            {
+                id: 'chicken',
+                nameEn: 'Chicken',
+                nameTh: 'ไก่',
+                category: 'Farm',
+                emoji: '🐔',
+                soundTextEn: 'Cluck, cluck!',
+                soundReadTh: 'คลัค - คลัค',
+                soundThaiMatch: 'กุ๊ก - กุ๊ก',
+                tip: 'ออกเสียง Cluck สั้นๆ สองสามครั้งกระตุ้นจังหวะ',
+                bgColor: 'bg-orange-100',
+                borderColor: 'border-orange-300'
+            },
+            {
+                id: 'duck',
+                nameEn: 'Duck',
+                nameTh: 'เป็ด',
+                category: 'Farm',
+                emoji: '🦆',
+                soundTextEn: 'Quack, quack!',
+                soundReadTh: 'ควัก - ควัก',
+                soundThaiMatch: 'ก๊าบ - ก๊าบ',
+                tip: 'ทำท่าปากเป็ดด้วยสองมือประกอบการออกเสียง',
+                bgColor: 'bg-yellow-100',
+                borderColor: 'border-yellow-300'
+            },
+            {
+                id: 'sheep',
+                nameEn: 'Sheep',
+                nameTh: 'แกะ',
+                category: 'Farm',
+                emoji: '🐑',
+                soundTextEn: 'Baa, baa!',
+                soundReadTh: 'แบ - แบ',
+                soundThaiMatch: 'แบ้ - แบ้',
+                tip: 'ทำเสียงสั่นคอเล็กน้อย เลียนแบบขนนุ่มๆ',
+                bgColor: 'bg-sky-100',
+                borderColor: 'border-sky-300'
+            },
+            {
+                id: 'goat',
+                nameEn: 'Goat',
+                nameTh: 'แพะ',
+                category: 'Farm',
+                emoji: '🐐',
+                soundTextEn: 'Maa, maa!',
+                soundReadTh: 'แม - แม',
+                soundThaiMatch: 'แม้น - แม้',
+                tip: 'เสียงคล้ายแกะ แต่เน้นออกเสียงรัวคอและสูงกว่าเล็กน้อย',
+                bgColor: 'bg-teal-100',
+                borderColor: 'border-teal-300'
+            },
+            {
+                id: 'horse',
+                nameEn: 'Horse',
+                nameTh: 'ม้า',
+                category: 'Farm',
+                emoji: '🐴',
+                soundTextEn: 'Neigh, neigh!',
+                soundReadTh: 'เน - เน',
+                soundThaiMatch: 'ฮี้ - ฮี้',
+                tip: 'ทำเสียงลากยาว ยักไหล่หรือทำท่าควบม้าประกอบ',
+                bgColor: 'bg-amber-100',
+                borderColor: 'border-amber-400'
+            }
+        ];
+
+        let currentAnimal = ANIMALS_DATA[0];
+        let isFlipped = false;
+        let score = 0;
+        let soundMode = 'both'; // 'synth', 'speech', or 'both'
+        let audioCtx = null;
+
+        function getAudioContext() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            return audioCtx;
+        }
+
+        // Web Audio API Realistic Procedural Animal Sound Generators
+        function playRealisticAnimalSound(animalId) {
+            const ctx = getAudioContext();
+            const now = ctx.currentTime;
+
+            switch(animalId) {
+                case 'dog': {
+                    // Dog Bark: 2 quick low barks
+                    [0, 0.25].forEach((delay) => {
+                        const osc = ctx.createOscillator();
+                        const gain = ctx.createGain();
+                        const filter = ctx.createBiquadFilter();
+
+                        osc.type = 'sawtooth';
+                        osc.frequency.setValueAtTime(240, now + delay);
+                        osc.frequency.exponentialRampToValueAtTime(110, now + delay + 0.15);
+
+                        filter.type = 'lowpass';
+                        filter.frequency.value = 800;
+
+                        gain.gain.setValueAtTime(0.4, now + delay);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + delay + 0.18);
+
+                        osc.connect(filter);
+                        filter.connect(gain);
+                        gain.connect(ctx.destination);
+
+                        osc.start(now + delay);
+                        osc.stop(now + delay + 0.2);
+                    });
+                    break;
+                }
+                case 'cat': {
+                    // Cat Meow: Frequency sweep up then down with tremolo
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(450, now);
+                    osc.frequency.linearRampToValueAtTime(800, now + 0.35);
+                    osc.frequency.exponentialRampToValueAtTime(500, now + 0.85);
+
+                    gain.gain.setValueAtTime(0.01, now);
+                    gain.gain.linearRampToValueAtTime(0.35, now + 0.25);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.9);
+
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+
+                    osc.start(now);
+                    osc.stop(now + 0.9);
+                    break;
+                }
+                case 'cow': {
+                    // Cow Moo: Low harmonic complex with glide and filter
+                    const osc1 = ctx.createOscillator();
+                    const osc2 = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    const filter = ctx.createBiquadFilter();
+
+                    osc1.type = 'sawtooth';
+                    osc2.type = 'triangle';
+
+                    osc1.frequency.setValueAtTime(135, now);
+                    osc1.frequency.linearRampToValueAtTime(105, now + 1.2);
+                    osc2.frequency.setValueAtTime(137, now);
+                    osc2.frequency.linearRampToValueAtTime(107, now + 1.2);
+
+                    filter.type = 'lowpass';
+                    filter.frequency.setValueAtTime(450, now);
+
+                    gain.gain.setValueAtTime(0.01, now);
+                    gain.gain.linearRampToValueAtTime(0.4, now + 0.2);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 1.3);
+
+                    osc1.connect(filter);
+                    osc2.connect(filter);
+                    filter.connect(gain);
+                    gain.connect(ctx.destination);
+
+                    osc1.start(now);
+                    osc2.start(now);
+                    osc1.stop(now + 1.3);
+                    osc2.stop(now + 1.3);
+                    break;
+                }
+                case 'pig': {
+                    // Pig Oink: Formant modulated grunt
+                    [0, 0.22].forEach((delay) => {
+                        const osc = ctx.createOscillator();
+                        const gain = ctx.createGain();
+                        const filter = ctx.createBiquadFilter();
+
+                        osc.type = 'sawtooth';
+                        osc.frequency.setValueAtTime(220, now + delay);
+                        osc.frequency.exponentialRampToValueAtTime(140, now + delay + 0.16);
+
+                        filter.type = 'bandpass';
+                        filter.frequency.setValueAtTime(800, now + delay);
+                        filter.Q.value = 3.0;
+
+                        gain.gain.setValueAtTime(0.35, now + delay);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + delay + 0.18);
+
+                        osc.connect(filter);
+                        filter.connect(gain);
+                        gain.connect(ctx.destination);
+
+                        osc.start(now + delay);
+                        osc.stop(now + delay + 0.2);
+                    });
+                    break;
+                }
+                case 'chicken': {
+                    // Chicken Cluck: Short percussive pops
+                    [0, 0.12, 0.24].forEach((delay) => {
+                        const osc = ctx.createOscillator();
+                        const gain = ctx.createGain();
+
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(480, now + delay);
+                        osc.frequency.exponentialRampToValueAtTime(220, now + delay + 0.08);
+
+                        gain.gain.setValueAtTime(0.35, now + delay);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + delay + 0.09);
+
+                        osc.connect(gain);
+                        gain.connect(ctx.destination);
+
+                        osc.start(now + delay);
+                        osc.stop(now + delay + 0.1);
+                    });
+                    break;
+                }
+                case 'duck': {
+                    // Duck Quack: Resonant bandpass sweep
+                    [0, 0.28].forEach((delay) => {
+                        const osc = ctx.createOscillator();
+                        const gain = ctx.createGain();
+                        const filter = ctx.createBiquadFilter();
+
+                        osc.type = 'sawtooth';
+                        osc.frequency.setValueAtTime(320, now + delay);
+                        osc.frequency.exponentialRampToValueAtTime(210, now + delay + 0.22);
+
+                        filter.type = 'bandpass';
+                        filter.frequency.setValueAtTime(1100, now + delay);
+                        filter.Q.value = 4.0;
+
+                        gain.gain.setValueAtTime(0.4, now + delay);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + delay + 0.24);
+
+                        osc.connect(filter);
+                        filter.connect(gain);
+                        gain.connect(ctx.destination);
+
+                        osc.start(now + delay);
+                        osc.stop(now + delay + 0.25);
+                    });
+                    break;
+                }
+                case 'sheep': {
+                    // Sheep Baa: Vibrato pitch wobble with vocal formant
+                    const osc = ctx.createOscillator();
+                    const vibrato = ctx.createOscillator();
+                    const vibratoGain = ctx.createGain();
+                    const gain = ctx.createGain();
+                    const filter = ctx.createBiquadFilter();
+
+                    vibrato.frequency.value = 8; // 8Hz vibrato
+                    vibratoGain.gain.value = 18;
+                    vibrato.connect(osc.frequency);
+
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(220, now); // A3
+
+                    filter.type = 'bandpass';
+                    filter.frequency.value = 900;
+                    filter.Q.value = 2.0;
+
+                    gain.gain.setValueAtTime(0.01, now);
+                    gain.gain.linearRampToValueAtTime(0.35, now + 0.15);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.95);
+
+                    osc.connect(filter);
+                    filter.connect(gain);
+                    gain.connect(ctx.destination);
+
+                    vibrato.start(now);
+                    osc.start(now);
+                    vibrato.stop(now + 1.0);
+                    osc.stop(now + 1.0);
+                    break;
+                }
+                case 'goat': {
+                    // Goat Bleat: Higher pitch with faster flutter
+                    const osc = ctx.createOscillator();
+                    const vibrato = ctx.createOscillator();
+                    const vibratoGain = ctx.createGain();
+                    const gain = ctx.createGain();
+
+                    vibrato.frequency.value = 13; // Fast 13Hz bleat
+                    vibratoGain.gain.value = 25;
+                    vibrato.connect(osc.frequency);
+
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(320, now);
+
+                    gain.gain.setValueAtTime(0.01, now);
+                    gain.gain.linearRampToValueAtTime(0.3, now + 0.1);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.75);
+
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+
+                    vibrato.start(now);
+                    osc.start(now);
+                    vibrato.stop(now + 0.8);
+                    osc.stop(now + 0.8);
+                    break;
+                }
+                case 'horse': {
+                    // Horse Neigh: High pitch whinny sweep down
+                    const osc = ctx.createOscillator();
+                    const vibrato = ctx.createOscillator();
+                    const vibratoGain = ctx.createGain();
+                    const gain = ctx.createGain();
+
+                    vibrato.frequency.value = 14;
+                    vibratoGain.gain.value = 35;
+                    vibrato.connect(osc.frequency);
+
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(550, now);
+                    osc.frequency.linearRampToValueAtTime(950, now + 0.3);
+                    osc.frequency.exponentialRampToValueAtTime(400, now + 1.0);
+
+                    gain.gain.setValueAtTime(0.01, now);
+                    gain.gain.linearRampToValueAtTime(0.35, now + 0.2);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 1.05);
+
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+
+                    vibrato.start(now);
+                    osc.start(now);
+                    vibrato.stop(now + 1.1);
+                    osc.stop(now + 1.1);
+                    break;
+                }
+                case 'rabbit': {
+                    // Rabbit Squeak: Very high short squeaks
+                    [0, 0.18].forEach((delay) => {
+                        const osc = ctx.createOscillator();
+                        const gain = ctx.createGain();
+
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(1400, now + delay);
+                        osc.frequency.exponentialRampToValueAtTime(1800, now + delay + 0.1);
+
+                        gain.gain.setValueAtTime(0.25, now + delay);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + delay + 0.12);
+
+                        osc.connect(gain);
+                        gain.connect(ctx.destination);
+
+                        osc.start(now + delay);
+                        osc.stop(now + delay + 0.13);
+                    });
+                    break;
+                }
+            }
+        }
+
+        function speakEnglishText(text, callback) {
+            if (!('speechSynthesis' in window)) {
+                if (callback) callback();
+                return;
+            }
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'en-US';
+            utterance.rate = 1.0;
+            utterance.pitch = 1.1;
+            if (callback) {
+                utterance.onend = callback;
+                utterance.onerror = callback;
+            }
+            window.speechSynthesis.speak(utterance);
+        }
+
+        function playCurrentAnimalSound() {
+            if (!currentAnimal) return;
+
+            // Visual feedback on button
+            const btn = document.getElementById('btn-play-sound');
+            btn.classList.add('scale-95');
+            setTimeout(() => btn.classList.remove('scale-95'), 150);
+
+            if (soundMode === 'synth') {
+                playRealisticAnimalSound(currentAnimal.id);
+            } else if (soundMode === 'speech') {
+                speakEnglishText(currentAnimal.soundTextEn);
+            } else if (soundMode === 'both') {
+                // Play realistic synth sound first, then speak English sound text
+                playRealisticAnimalSound(currentAnimal.id);
+                setTimeout(() => {
+                    speakEnglishText(currentAnimal.soundTextEn);
+                }, 900);
+            }
+        }
+
+        function changeSoundMode(mode) {
+            soundMode = mode;
+        }
+
+        function updateCardContent(animal) {
+            currentAnimal = animal;
+
+            document.getElementById('reveal-category').textContent = animal.category;
+            document.getElementById('reveal-emoji').textContent = animal.emoji;
+            document.getElementById('reveal-name-en').textContent = animal.nameEn;
+            document.getElementById('reveal-name-th').textContent = animal.nameTh;
+            document.getElementById('reveal-sound-en').textContent = animal.soundTextEn;
+            document.getElementById('reveal-sound-th').textContent = `คำอ่าน: ${animal.soundReadTh} (${animal.soundThaiMatch})`;
+            
+            // Highlight active button in quick selector
+            renderQuickSelector();
+        }
+
+        function toggleCardFlip() {
+            const card = document.getElementById('main-mystery-card');
+            const badge = document.getElementById('card-status-badge');
+            
+            isFlipped = !isFlipped;
+            
+            if (isFlipped) {
+                card.classList.add('is-flipped');
+                badge.textContent = 'เปิดแล้ว';
+                badge.className = 'bg-emerald-500 text-white px-2 py-0.5 rounded-full';
+                // Speak English name on reveal
+                speakEnglishText(`${currentAnimal.nameEn}. ${currentAnimal.soundTextEn}`);
+            } else {
+                card.classList.remove('is-flipped');
+                badge.textContent = 'ยังไม่เปิด';
+                badge.className = 'bg-white/20 px-2 py-0.5 rounded-full';
+            }
+        }
+
+        function revealAndAddScore() {
+            if (!isFlipped) {
+                toggleCardFlip();
+            }
+            score += 1;
+            document.getElementById('score-val').textContent = score;
+
+            setTimeout(() => {
+                pickRandomAnimal();
+            }, 1800);
+        }
+
+        function pickRandomAnimal() {
+            // Unflip first
+            const card = document.getElementById('main-mystery-card');
+            const badge = document.getElementById('card-status-badge');
+            
+            isFlipped = false;
+            card.classList.remove('is-flipped');
+            badge.textContent = 'ยังไม่เปิด';
+            badge.className = 'bg-white/20 px-2 py-0.5 rounded-full';
+
+            // Pick a random animal different from current
+            let nextAnimal;
+            do {
+                const randIndex = Math.floor(Math.random() * ANIMALS_DATA.length);
+                nextAnimal = ANIMALS_DATA[randIndex];
+            } while (nextAnimal.id === currentAnimal.id && ANIMALS_DATA.length > 1);
+
+            updateCardContent(nextAnimal);
+        }
+
+        function selectSpecificAnimal(animalId) {
+            const found = ANIMALS_DATA.find(a => a.id === animalId);
+            if (!found) return;
+
+            // Unflip
+            const card = document.getElementById('main-mystery-card');
+            const badge = document.getElementById('card-status-badge');
+            isFlipped = false;
+            card.classList.remove('is-flipped');
+            badge.textContent = 'ยังไม่เปิด';
+            badge.className = 'bg-white/20 px-2 py-0.5 rounded-full';
+
+            updateCardContent(found);
+            playCurrentAnimalSound();
+        }
+
+        function renderQuickSelector() {
+            const grid = document.getElementById('quick-select-grid');
+            grid.innerHTML = '';
+
+            ANIMALS_DATA.forEach(animal => {
+                const isSelected = animal.id === currentAnimal.id;
+                const btn = document.createElement('button');
+                btn.onclick = () => selectSpecificAnimal(animal.id);
+                btn.className = `p-2 rounded-2xl flex flex-col items-center justify-center border text-center transition ${
+                    isSelected 
+                        ? 'bg-amber-500 text-white border-amber-600 shadow-md scale-105 font-bold' 
+                        : 'bg-white text-slate-700 border-slate-200 hover:bg-amber-100'
+                }`;
+
+                btn.innerHTML = `
+                    <span class="text-2xl">${animal.emoji}</span>
+                    <span class="text-[10px] truncate max-w-full leading-tight mt-0.5">${animal.nameEn}</span>
+                `;
+                grid.appendChild(btn);
+            });
+        }
+
+        function renderBoardCards() {
+            const container = document.getElementById('board-cards-grid');
+            container.innerHTML = '';
+
+            ANIMALS_DATA.forEach(animal => {
+                const card = document.createElement('div');
+                card.className = `perspective-1000 h-48 cursor-pointer group`;
+                
+                card.innerHTML = `
+                    <div class="card-inner shadow-md hover:shadow-xl rounded-2xl">
+                        <!-- FRONT -->
+                        <div class="card-front ${animal.bgColor} border-4 ${animal.borderColor} p-3 flex flex-col items-center justify-between rounded-2xl text-center">
+                            <span class="text-[10px] font-bold px-2 py-0.5 bg-white/80 rounded-full text-slate-600 self-start">${animal.category}</span>
+                            <div class="text-5xl my-1 group-hover:scale-110 transition-transform">${animal.emoji}</div>
+                            <div>
+                                <h3 class="font-heading font-bold text-slate-800 text-base leading-tight">${animal.nameEn}</h3>
+                                <p class="text-xs text-slate-500">${animal.nameTh}</p>
+                            </div>
+                            <span class="text-[10px] font-bold text-amber-800 bg-amber-200/80 px-2 py-0.5 rounded-full w-full truncate">
+                                🔊 ${animal.soundTextEn}
+                            </span>
+                        </div>
+
+                        <!-- BACK -->
+                        <div class="card-back bg-slate-800 text-white border-4 border-slate-600 p-3 flex flex-col items-center justify-between rounded-2xl text-center">
+                            <span class="text-xs text-amber-400 font-semibold">รายละเอียดเสียง</span>
+                            <div class="text-3xl">${animal.emoji}</div>
+                            <div>
+                                <div class="font-heading text-base font-bold text-amber-300">${animal.soundTextEn}</div>
+                                <div class="text-xs text-slate-300">${animal.soundReadTh}</div>
+                            </div>
+                            <div class="text-[9px] bg-slate-700 px-2 py-1 rounded text-slate-300">คลิกฟังเสียง</div>
+                        </div>
+                    </div>
+                `;
+
+                card.onclick = () => {
+                    const inner = card.querySelector('.card-inner');
+                    inner.classList.toggle('is-flipped');
+                    playRealisticAnimalSound(animal.id);
+                    setTimeout(() => {
+                        speakEnglishText(animal.soundTextEn);
+                    }, 500);
+                };
+
+                container.appendChild(card);
+            });
+        }
+
+        function switchMode(mode) {
+            const gameSec = document.getElementById('mode-game');
+            const boardSec = document.getElementById('mode-board');
+            const btnGame = document.getElementById('btn-mode-game');
+            const btnBoard = document.getElementById('btn-mode-board');
+
+            if (mode === 'game') {
+                gameSec.classList.remove('hidden');
+                boardSec.classList.add('hidden');
+                btnGame.className = 'px-4 py-2 rounded-xl font-heading font-semibold text-xs sm:text-sm transition-all duration-200 bg-amber-500 text-white shadow';
+                btnBoard.className = 'px-4 py-2 rounded-xl font-heading font-semibold text-xs sm:text-sm transition-all duration-200 text-amber-900 hover:bg-amber-200/60';
+            } else {
+                gameSec.classList.add('hidden');
+                boardSec.classList.remove('hidden');
+                btnBoard.className = 'px-4 py-2 rounded-xl font-heading font-semibold text-xs sm:text-sm transition-all duration-200 bg-amber-500 text-white shadow';
+                btnGame.className = 'px-4 py-2 rounded-xl font-heading font-semibold text-xs sm:text-sm transition-all duration-200 text-amber-900 hover:bg-amber-200/60';
+                renderBoardCards();
+            }
+        }
+
+        window.onload = function() {
+            pickRandomAnimal();
+            renderQuickSelector();
+            renderBoardCards();
+        };
+    </script>
+</body>
+</html>
